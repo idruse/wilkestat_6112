@@ -122,13 +122,22 @@
       const kddesa = props.kddesa || '-';
       const kdkec = props.kdkec || '-';
       const nmkec = props.nmkec || '-';
+      
+      // Mengambil variabel petugas, default '-' jika tidak ada di GeoJSON
+      const ppl = props.ppl || '-';
+      const pml = props.pml || '-';
+      const pj_kuda = props.pj_kuda || '-';
 
       return `
         <strong>IDSUBSLS:</strong> ${idsubsls}<br>
         <strong>RT/RW:</strong> ${nmsls} - ${kdsubsls}<br>
         <strong>Desa:</strong> (${kddesa}) ${namaDesa || '-'}<br>
         <strong>Kecamatan:</strong> (${kdkec}) ${nmkec}<br>
-        <strong>Kode Pos:</strong> ${kodePos}
+        <strong>Kode Pos:</strong> ${kodePos}<br><br>
+        <strong>Informasi Petugas SE2026</strong><br>
+        PPL : ${ppl}<br>
+        PML : ${pml}<br>
+        PJ Kuda : ${pj_kuda}
       `;
     }
 
