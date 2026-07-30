@@ -32,7 +32,7 @@
     }
     .search-container button:hover { background-color: #7a4bb5; }
     #map { height: 80vh; width: 100%; background: #e5e3df; }
-    .info { background: white; padding: 10px; border-radius: 5px; box-shadow: 0 0 10px rgba(0,0,0,0.3); color: #333; }
+    .info { background: white; padding: 10px; border-radius: 5px; box-shadow: 0 0 10px rgba(0,0,0,0.3); color: #333; line-height: 1.5; }
     
     /* Legend Styling */
     .legend { background: rgba(255, 255, 255, 0.9); padding: 10px; border-radius: 5px; box-shadow: 0 0 15px rgba(0,0,0,0.2); line-height: 18px; color: #333; }
@@ -53,7 +53,7 @@
   </header>
 
   <div class="search-container">
-    <input type="text" id="searchInput" placeholder="Cari berdasarkan ID SLS...">
+    <input type="text" id="searchInput" placeholder="Cari berdasarkan ID SUBSLS...">
     <button onclick="searchFeature()">Cari</button>
     <br>
     <input type="text" id="koordinatInput" placeholder="Lat,Lng contoh: -0.228519, 109.432654">
@@ -73,9 +73,6 @@
     const map = L.map('map').setView([-0.228519, 109.432654], 10);
 
     // --- GOOGLE SATELLITE BASEMAP CONFIG ---
-    // lyrs=y adalah tipe Hybrid (Satelit + Nama Jalan/Tempat)
-    // Gunakan lyrs=s jika ingin satelit murni tanpa tulisan
-    
     const googleSatellite = L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
         maxZoom: 20,
         subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
@@ -86,7 +83,7 @@
     let currentHighlighted;
     let markerLatLng;
 
-    // Data Warna & Kode Pos sesuai input user
+    // Data Warna & Kode Pos
     const colorsByKecamatan = {
       'BATU AMPAR': '#e74c3c', 'KUALA MANDOR-B': '#af7ac5', 'KUBU': '#5dade2',
       'RASAU JAYA': '#48c9b0', 'SUNGAI AMBAWANG': '#f4d03f', 'SUNGAI KAKAP': '#eb984e',
@@ -114,18 +111,31 @@
       map.setView([-0.228519, 109.432654], 10);
     }
 
-    function onEachFeature(feature, layer) {
-      const props = feature.properties;
+    // Fungsi Pembantu untuk Format Pop-up HTML
+    function generatePopupHTML(props) {
       const namaDesa = props.nmdesa ? props.nmdesa.trim() : "";
       const kodePos = kodePosByDesa[namaDesa] || "Tidak Terdata";
       
+      const idsubsls = props.idsubsls || props.idsls || '-';
+      const nmsls = props.nmsls || '-';
+      const kdsubsls = props.kdsubsls || props.kdsls || '-';
+      const kddesa = props.kddesa || '-';
+      const kdkec = props.kdkec || '-';
+      const nmkec = props.nmkec || '-';
+
+      return `
+        <strong>IDSUBSLS:</strong> ${idsubsls}<br>
+        <strong>RT/RW:</strong> ${nmsls} - ${kdsubsls}<br>
+        <strong>Kelurahan:</strong> (${kddesa}) ${namaDesa || '-'}<br>
+        <strong>Kecamatan:</strong> (${kdkec}) ${nmkec}<br>
+        <strong>Kode Pos:</strong> ${kodePos}
+      `;
+    }
+
+    function onEachFeature(feature, layer) {
       const popupContent = `
         <div class="info">
-          <strong>RT/RW:</strong> ${props.nmsls || '-'}<br>
-          <strong>Kelurahan:</strong> ${props.nmdesa || '-'}<br>
-          <strong>Kecamatan:</strong> ${props.nmkec || '-'}<br>
-          <strong>IDSLS:</strong> ${props.idsls || '-'}<br>
-          <strong>Kode Pos:</strong> ${kodePos}
+          ${generatePopupHTML(feature.properties)}
         </div>
       `;
       layer.bindPopup(popupContent);
@@ -171,14 +181,15 @@
       if (!input || !geojsonLayer) return;
       let found = false;
       geojsonLayer.eachLayer(layer => {
-        if (layer.feature.properties.idsls.toLowerCase() === input) {
+        const idToSearch = layer.feature.properties.idsubsls || layer.feature.properties.idsls || '';
+        if (idToSearch.toLowerCase() === input) {
           highlightFeature(layer);
           layer.openPopup();
           map.flyTo(layer.getBounds().getCenter(), 17);
           found = true;
         }
       });
-      if (!found) alert('ID SLS tidak ditemukan.');
+      if (!found) alert('ID SUBSLS tidak ditemukan.');
     }
 
     function searchByKoordinat() {
@@ -205,9 +216,11 @@
 
       if (markerLatLng) map.removeLayer(markerLatLng);
       
-      let popupContent = `<div class="info"><strong>Koordinat:</strong> ${lat}, ${lng}<br><hr>`;
+      let popupContent = `<div class="info"><strong>Koordinat yang dicari:</strong> ${lat}, ${lng}<br><hr style="border: 0; border-top: 1px solid #ccc; margin: 8px 0;">`;
+      
       if (matchedFeature) {
-        popupContent += `<strong>RT/RW:</strong> ${matchedFeature.nmsls}<br><strong>Desa:</strong> ${matchedFeature.nmdesa}`;
+        // Memanggil format yang sama persis dengan fungsi generatePopupHTML
+        popupContent += generatePopupHTML(matchedFeature);
         highlightFeature(matchedLayer);
       } else {
         popupContent += `<em>Luar Wilkerstat Kubu Raya</em>`;
